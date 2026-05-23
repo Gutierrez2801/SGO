@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>SGO - Suite de Gestion Operativa</title>
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <main class="shell">
+      <section class="login-view" id="loginView" aria-label="Inicio de sesion">
+        <div class="login-panel">
+          <div class="login-mark">
+            <strong>SGO</strong>
+            <span>Suite de Gestion Operativa</span>
+          </div>
+          <form class="login-form" id="loginForm">
+            <label class="input-icon">
+              <span aria-hidden="true">@</span>
+              <input id="email" name="email" type="email" value="daniel.gutierrez@sgo.local" placeholder="Usuario o Correo" autocomplete="username" required>
+            </label>
+            <label class="input-icon">
+              <span aria-hidden="true">*</span>
+              <input id="password" name="password" type="password" value="123456" placeholder="Contrasena" autocomplete="current-password" required>
+            </label>
+            <button type="submit">Iniciar Sesion</button>
+            <p class="login-error" id="loginError" role="alert"></p>
+          </form>
+        </div>
+      </section>
+
+      <section class="worker-app is-hidden" id="appView" aria-label="Portal de novedades">
+        <header class="worker-header">
+          <div class="worker-brand">
+            <strong>SGO</strong>
+            <span>Portal de Colaboradores</span>
+          </div>
+          <div class="worker-session">
+            <span class="worker-avatar" id="workerInitial">M</span>
+            <div>
+              <span id="workerName">Maria Gomez</span>
+              <small id="workerRole">Colaborador</small>
+            </div>
+            <button type="button" id="logoutButton">Salir</button>
+          </div>
+        </header>
+
+        <section class="worker-layout">
+          <aside class="worker-summary" aria-label="Resumen del trabajador">
+            <div>
+              <p class="eyebrow">Acceso limitado</p>
+              <h1>Crear novedades</h1>
+              <p>Registre los datos de la novedad para revision del equipo administrativo.</p>
+            </div>
+            <dl>
+              <div>
+                <dt>Mis novedades</dt>
+                <dd id="myTotal">0</dd>
+              </div>
+              <div>
+                <dt>Pendientes</dt>
+                <dd id="myPending">0</dd>
+              </div>
+            </dl>
+          </aside>
+
+          <section class="worker-form-card">
+            <header>
+              <h2>Nueva Novedad</h2>
+              <span id="saveStatus">Lista para registrar</span>
+            </header>
+            <form id="novedadForm">
+              <div class="worker-form-grid">
+                <label>N° Pedido (*)
+                  <input name="remision" placeholder="Ingrese el numero de pedido" required>
+                </label>
+                <label>Fecha (*)
+                  <input name="fecha" type="date" required>
+                </label>
+                <label>Tipo (*)
+                  <select name="tipo" required>
+                    <option>Devoluciones</option>
+                    <option>Transportadora</option>
+                    <option>Despacho Local</option>
+                    <option>Pedidos</option>
+                  </select>
+                </label>
+                <label>Prioridad (*)
+                  <select name="prioridad" required>
+                    <option>Alta</option>
+                    <option>Media</option>
+                    <option>Baja</option>
+                  </select>
+                </label>
+                <label>Cliente (*)
+                  <input name="cliente" id="clientInput" list="clientOptions" placeholder="Escriba el nombre del cliente" required>
+                  <datalist id="clientOptions"></datalist>
+                </label>
+                <label>Responsable (*)
+                  <input name="responsable" id="responsableInput" list="responsableOptions" placeholder="Nombre del responsable" required>
+                  <datalist id="responsableOptions"></datalist>
+                </label>
+                <label class="wide-field">Descripcion (*)
+                  <textarea name="descripcion" placeholder="Describe la novedad encontrada" required></textarea>
+                </label>
+              </div>
+              <input name="estado" type="hidden" value="Pendiente">
+              <div class="worker-actions">
+                <button type="reset" class="cancel-button">Borrar</button>
+                <button type="submit" class="save-button">Guardar Novedad</button>
+              </div>
+              <p class="form-message" id="formMessage" role="alert"></p>
+            </form>
+          </section>
+
+          <section class="worker-history" aria-label="Mis novedades recientes">
+            <header>
+              <h2>Mis Novedades Recientes</h2>
+            </header>
+            <ul id="myNovedadesList"></ul>
+          </section>
+        </section>
+      </section>
+
+      <section class="admin-app is-hidden" id="adminView" aria-label="Suite del jefe">
+        <aside class="admin-sidebar">
+          <div class="admin-brand">
+            <strong>SGO</strong>
+            <span>Suite de Gestion<br>Operativa</span>
+          </div>
+          <nav class="admin-menu" aria-label="Menu administrativo">
+            <button class="active" type="button" data-admin-target="dashboard">Dashboard</button>
+            <button type="button" data-admin-target="novedades">Novedades</button>
+            <button type="button" data-admin-target="soluciones">Soluciones</button>
+            <button type="button" data-admin-target="usuarios">Usuarios</button>
+            <button type="button" data-admin-target="configuracion">Configuracion</button>
+          </nav>
+        </aside>
+
+        <section class="admin-main">
+          <header class="admin-topbar">
+            <div></div>
+            <div class="admin-profile">
+              <span class="worker-avatar" id="adminInitial">D</span>
+              <div>
+                <strong id="adminName">Daniel</strong>
+                <small>Jefe de operaciones</small>
+              </div>
+              <button type="button" id="adminLogoutButton">Salir</button>
+            </div>
+          </header>
+
+          <div class="admin-content">
+            <section class="admin-section" id="adminDashboardSection" data-admin-section="dashboard">
+            <section class="admin-welcome">
+              <div>
+                <h1>Hola, <span id="adminFirstName">Daniel</span></h1>
+                <p>Bienvenido a la suite administrativa</p>
+              </div>
+              <button class="primary-button" id="refreshAdminButton" type="button">Actualizar</button>
+            </section>
+
+            <section class="admin-stats" id="adminStats"></section>
+
+            <section class="admin-summary-card">
+              <header>
+                <h2>Resumen de Novedades</h2>
+                <button class="admin-download-button" id="downloadSummaryButton" type="button">Descargar Grafica PNG</button>
+              </header>
+              <div class="admin-summary-body">
+                <div class="summary-title-row">
+                  <h3 id="weeklySummaryTitle">Novedades por Semana y Tipo</h3>
+                  <div class="summary-legend">
+                    <span><i class="legend-devoluciones"></i>Devoluciones</span>
+                    <span><i class="legend-transportadora"></i>Transportadora</span>
+                    <span><i class="legend-despacho"></i>Despacho Local</span>
+                    <span><i class="legend-pedidos"></i>Pedidos</span>
+                  </div>
+                </div>
+                <div class="admin-type-chart" id="adminTypeChart"></div>
+              </div>
+            </section>
+            </section>
+
+            <section class="admin-card admin-section is-hidden" id="adminNovedadesSection" data-admin-section="novedades">
+              <header class="admin-card-header">
+                <h2>Todas las Novedades</h2>
+                <div class="admin-card-actions">
+                  <span id="adminTableCount">0 registros</span>
+                  <button class="admin-download-button light" id="downloadNovedadesButton" type="button">Descargar Excel</button>
+                </div>
+              </header>
+              <div class="admin-filters">
+                <label>Estado
+                  <select id="adminEstadoFilter">
+                    <option value="">Todos</option>
+                    <option>Pendiente</option>
+                    <option>En Proceso</option>
+                    <option>Cerrado</option>
+                  </select>
+                </label>
+                <label>Tipo
+                  <select id="adminTipoFilter">
+                    <option value="">Todos</option>
+                    <option>Devoluciones</option>
+                    <option>Transportadora</option>
+                    <option>Despacho Local</option>
+                    <option>Pedidos</option>
+                  </select>
+                </label>
+                <label>Desde
+                  <input id="adminDateFromFilter" type="date">
+                </label>
+                <label>Hasta
+                  <input id="adminDateToFilter" type="date">
+                </label>
+                <label>Buscar
+                  <input id="adminSearchInput" placeholder="Pedido, cliente o responsable">
+                </label>
+              </div>
+              <div class="admin-table-wrap">
+                <table class="admin-table">
+                  <thead>
+                    <tr>
+                      <th>Pedido</th>
+                      <th>Fecha</th>
+                      <th>Tipo</th>
+                      <th>Prioridad</th>
+                      <th>Cliente</th>
+                      <th>Responsable</th>
+                      <th>Creada por</th>
+                      <th>Estado</th>
+                      <th>Descripcion</th>
+                      <th>Solucion</th>
+                      <th>Accion</th>
+                    </tr>
+                  </thead>
+                  <tbody id="adminNovedadesTable"></tbody>
+                </table>
+              </div>
+            </section>
+
+            <section class="admin-card admin-section is-hidden" id="adminSolucionesSection" data-admin-section="soluciones">
+              <header class="admin-card-header">
+                <h2>Soluciones Aplicadas</h2>
+                <span id="solutionsCount">0 soluciones</span>
+              </header>
+              <div class="admin-table-wrap">
+                <table class="admin-table">
+                  <thead>
+                    <tr>
+                      <th>Pedido</th>
+                      <th>Cliente</th>
+                      <th>Responsable</th>
+                      <th>Solucion</th>
+                      <th>Actualizada</th>
+                      <th>Accion</th>
+                    </tr>
+                  </thead>
+                  <tbody id="solutionsTable"></tbody>
+                </table>
+              </div>
+            </section>
+
+            <section class="admin-card admin-section is-hidden" id="adminUsersSection" data-admin-section="usuarios">
+              <header class="admin-card-header">
+                <h2>Usuarios</h2>
+                <span id="usersCount">0 usuarios</span>
+              </header>
+              <form class="admin-user-form" id="adminUserForm">
+                <input name="id" type="hidden">
+                <label>Nombre
+                  <input name="name" placeholder="Nombre completo" required>
+                </label>
+                <label>Correo
+                  <input name="email" type="email" placeholder="correo@sgo.local" required>
+                </label>
+                <label>Contrasena
+                  <input name="password" placeholder="Contrasena" required>
+                </label>
+                <label>Rol
+                  <select name="role" required>
+                    <option value="Trabajador">Colaborador</option>
+                    <option value="Administrador">Jefe / Administrador</option>
+                  </select>
+                </label>
+                <div class="admin-user-actions">
+                  <button class="cancel-button" type="reset">Nuevo</button>
+                  <button class="save-button" type="submit">Guardar Usuario</button>
+                </div>
+                <p id="userFormMessage" role="alert"></p>
+              </form>
+              <div class="admin-table-wrap">
+                <table class="admin-table">
+                  <thead>
+                    <tr>
+                      <th>Nombre</th>
+                      <th>Correo</th>
+                      <th>Contrasena</th>
+                      <th>Rol</th>
+                      <th>Accion</th>
+                    </tr>
+                  </thead>
+                  <tbody id="usersTable"></tbody>
+                </table>
+              </div>
+            </section>
+
+            <section class="admin-card admin-section is-hidden" id="adminConfigSection" data-admin-section="configuracion">
+              <header class="admin-card-header">
+                <h2>Configuracion</h2>
+                <span>Parametros generales</span>
+              </header>
+              <div class="config-helper">
+                Aqui puedes dejar configuraciones utiles: nombre del sistema, titulos visibles, correo de soporte y rol por defecto para usuarios nuevos.
+              </div>
+              <form class="admin-config-form" id="adminConfigForm">
+                <label>Nombre del sistema
+                  <input name="system_name" required>
+                </label>
+                <label>Titulo del portal
+                  <input name="portal_title" required>
+                </label>
+                <label>Titulo suite administrativa
+                  <input name="admin_title" required>
+                </label>
+                <label>Correo de soporte
+                  <input name="support_email" type="email" required>
+                </label>
+                <label>Rol por defecto
+                  <select name="default_user_role" required>
+                    <option value="Trabajador">Colaborador</option>
+                    <option value="Administrador">Jefe / Administrador</option>
+                  </select>
+                </label>
+                <div class="admin-user-actions">
+                  <button class="save-button" type="submit">Guardar Configuracion</button>
+                </div>
+                <p id="configFormMessage" role="alert"></p>
+              </form>
+            </section>
+          </div>
+        </section>
+      </section>
+    </main>
+
+    <div class="admin-modal-backdrop is-hidden" id="adminModalBackdrop">
+      <section class="admin-modal" role="dialog" aria-modal="true" aria-labelledby="adminModalTitle">
+        <header>
+          <h2 id="adminModalTitle">Editar Novedad</h2>
+          <button type="button" id="closeAdminModal" aria-label="Cerrar">x</button>
+        </header>
+        <form id="adminEditForm">
+          <input name="id" type="hidden">
+          <div class="admin-edit-grid">
+            <label>Pedido
+              <input name="remision" required>
+            </label>
+            <label>Fecha
+              <input name="fecha" type="date" required>
+            </label>
+            <label>Tipo
+              <select name="tipo" required>
+                <option>Devoluciones</option>
+                <option>Transportadora</option>
+                <option>Despacho Local</option>
+                <option>Pedidos</option>
+              </select>
+            </label>
+            <label>Prioridad
+              <select name="prioridad" required>
+                <option>Alta</option>
+                <option>Media</option>
+                <option>Baja</option>
+              </select>
+            </label>
+            <label>Cliente
+              <input name="cliente" required>
+            </label>
+            <label>Responsable
+              <input name="responsable" required>
+            </label>
+            <label>Estado
+              <select name="estado" required>
+                <option>Pendiente</option>
+                <option>En Proceso</option>
+                <option>Cerrado</option>
+              </select>
+            </label>
+            <label>Creada por
+              <input name="createdByName" readonly>
+            </label>
+            <label class="wide-field">Descripcion
+              <textarea name="descripcion" required></textarea>
+            </label>
+            <label class="wide-field">Solucion
+              <textarea name="solucion" placeholder="Escriba la solucion o seguimiento aplicado"></textarea>
+            </label>
+          </div>
+          <div class="admin-modal-actions">
+            <p id="adminEditMessage" role="alert"></p>
+            <div>
+              <button class="cancel-button" type="button" id="markInProgressButton">En Proceso</button>
+              <button class="cancel-button" type="button" id="markClosedButton">Cerrar con Solucion</button>
+              <button class="save-button" type="submit">Guardar Cambios</button>
+            </div>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <script src="/app.js?v=20260523-grafica-semanal"></script>
+  </body>
+</html>

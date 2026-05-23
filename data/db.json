@@ -1,0 +1,196 @@
+{
+  "users": [
+    {
+      "id": "usr-1",
+      "name": "Daniel",
+      "email": "daniel@sgo.local",
+      "password": "123456",
+      "role": "Administrador"
+    },
+    {
+      "id": "usr-2",
+      "name": "Maria Gomez",
+      "email": "maria@sgo.local",
+      "password": "123456",
+      "role": "Trabajador"
+    },
+    {
+      "id": "usr-3",
+      "name": "Carlos Ruiz",
+      "email": "carlos@sgo.local",
+      "password": "123456",
+      "role": "Trabajador"
+    },
+    {
+      "id": "usr-4",
+      "name": "Daniel Gutierrez",
+      "email": "daniel.gutierrez@sgo.local",
+      "password": "123456",
+      "role": "Trabajador"
+    }
+  ],
+  "clients": [
+    "Cliente A",
+    "Cliente B",
+    "Cliente C",
+    "Cliente D"
+  ],
+  "responsables": [
+    "Andrea",
+    "Juan",
+    "Natalia",
+    "Andres",
+    "Maria Gomez",
+    "Daniel Gutierrez"
+  ],
+  "novedades": [
+    {
+      "id": "7b8af1ae-d722-46f7-bcb1-efc65b50ada8",
+      "remision": "12345",
+      "fecha": "2026-05-05",
+      "cliente": "Cliente B",
+      "tipo": "Transportadora",
+      "descripcion": "toner malo",
+      "prioridad": "Media",
+      "responsable": "Maria Gomez",
+      "estado": "Pendiente",
+      "createdBy": "usr-2",
+      "createdAt": "2026-05-05T23:18:34.466Z"
+    },
+    {
+      "id": "8cd6c285-4f35-4f29-8bfa-451e4b746349",
+      "remision": "REM-WORK-001",
+      "fecha": "2026-05-05",
+      "cliente": "Cliente B",
+      "tipo": "Despacho Local",
+      "descripcion": "Novedad creada desde portal trabajador",
+      "prioridad": "Media",
+      "responsable": "Maria Gomez",
+      "estado": "Pendiente",
+      "createdBy": "usr-2",
+      "createdAt": "2026-05-05T23:14:33.839Z"
+    },
+    {
+      "id": "dfffbff3-97b1-4831-8ae1-14b4769d2aa4",
+      "remision": "12345",
+      "fecha": "2026-05-02",
+      "cliente": "Cliente D",
+      "tipo": "Transportadora",
+      "descripcion": "direccion mal",
+      "prioridad": "Media",
+      "responsable": "Andres",
+      "estado": "En Proceso",
+      "createdBy": "usr-3",
+      "createdAt": "2026-05-05T22:58:47.319Z"
+    },
+    {
+      "id": "f2925ddf-b679-46f2-99d2-27130b59e939",
+      "remision": "REM-2026",
+      "fecha": "2022-05-02",
+      "cliente": "Cliente A",
+      "tipo": "Devoluciones",
+      "descripcion": "Prueba de guardado desde API",
+      "prioridad": "Alta",
+      "responsable": "Andrea",
+      "estado": "Pendiente",
+      "createdBy": "usr-2",
+      "createdAt": "2026-05-05T22:54:12.098Z"
+    },
+    {
+      "id": "nov-1023",
+      "remision": "REM-1023",
+      "fecha": "2022-05-01",
+      "cliente": "Cliente A",
+      "tipo": "Devoluciones",
+      "descripcion": "Producto defectuoso",
+      "prioridad": "Alta",
+      "responsable": "Andrea",
+      "estado": "Pendiente",
+      "createdBy": "usr-2",
+      "createdAt": "2022-05-01T14:30:00.000Z"
+    },
+    {
+      "id": "nov-1016",
+      "remision": "REM-1016",
+      "fecha": "2022-04-28",
+      "cliente": "Cliente B",
+      "tipo": "Devoluciones",
+      "descripcion": "Devolucion pendiente",
+      "prioridad": "Media",
+      "responsable": "Juan",
+      "estado": "En Proceso",
+      "createdBy": "usr-3",
+      "createdAt": "2022-04-28T11:10:00.000Z"
+    },
+    {
+      "id": "nov-1009",
+      "remision": "REM-1009",
+      "fecha": "2022-04-25",
+      "cliente": "Cliente C",
+      "tipo": "Devoluciones",
+      "descripcion": "Cambio de mercaderia",
+      "prioridad": "Baja",
+      "responsable": "Natalia",
+      "estado": "Cerrado",
+      "createdBy": "usr-2",
+      "createdAt": "2022-04-25T09:20:00.000Z"
+    },
+    {
+      "id": "nov-1005",
+      "remision": "REM-1005",
+      "fecha": "2022-04-20",
+      "cliente": "Cliente D",
+      "tipo": "Devoluciones",
+      "descripcion": "Error de envio",
+      "prioridad": "Alta",
+      "responsable": "Andres",
+      "estado": "Pendiente",
+      "createdBy": "usr-3",
+      "createdAt": "2022-04-20T16:45:00.000Z"
+    }
+  ],
+  "activities": [
+    {
+      "id": "fc9d70b4-cd8e-42d3-96da-cdfe89beacf3",
+      "type": "danger",
+      "message": "Maria Gomez creo una novedad en Transportadora.",
+      "createdAt": "2026-05-05T23:18:34.466Z"
+    },
+    {
+      "id": "7706ae3c-6663-4c5f-a628-d224737873ae",
+      "type": "danger",
+      "message": "Maria Gomez creo una novedad en Despacho Local.",
+      "createdAt": "2026-05-05T23:14:33.839Z"
+    },
+    {
+      "id": "6b3536bb-fe07-49c6-932f-96956a56a421",
+      "type": "danger",
+      "message": "Andres creo una novedad en Transportadora.",
+      "createdAt": "2026-05-05T22:58:47.319Z"
+    },
+    {
+      "id": "c306447c-c1eb-4929-a199-d3e5307bf15a",
+      "type": "danger",
+      "message": "Andrea creo una novedad en Devoluciones.",
+      "createdAt": "2026-05-05T22:54:12.098Z"
+    },
+    {
+      "id": "act-1",
+      "type": "success",
+      "message": "Pedro cerro una novedad en Transportadora.",
+      "createdAt": "2022-05-03T12:00:00.000Z"
+    },
+    {
+      "id": "act-2",
+      "type": "danger",
+      "message": "Ana creo una novedad en Devoluciones.",
+      "createdAt": "2022-05-02T09:30:00.000Z"
+    },
+    {
+      "id": "act-3",
+      "type": "info",
+      "message": "Luis actualizo un pedido en Despacho Local.",
+      "createdAt": "2022-05-01T15:10:00.000Z"
+    }
+  ]
+}
