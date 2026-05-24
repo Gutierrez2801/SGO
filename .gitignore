@@ -1,3 +1,5 @@
 node_modules/
 .env
 npm-debug.log*
+database/*dump*.sql
+database/railway_import_*.sql
