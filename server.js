@@ -3,6 +3,7 @@ const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
 const database = require("./database");
+const { notifyNovedadCreated } = require("./mailer");
 
 const PORT = process.env.PORT || 3000;
 const PUBLIC_DIR = path.join(__dirname, "public");
@@ -214,7 +215,14 @@ async function handleApi(req, res) {
       activityId: crypto.randomUUID()
     };
 
-    sendJson(res, 201, await database.createNovedad(novedad));
+    const result = await database.createNovedad(novedad);
+    sendJson(res, 201, result);
+
+    database.getAdminEmails()
+      .then(recipients => notifyNovedadCreated(result.novedad, recipients))
+      .catch(error => {
+        console.error("No fue posible enviar el correo de novedad:", error.message);
+      });
     return;
   }
 

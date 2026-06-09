@@ -104,6 +104,18 @@ async function getUsers() {
   return rows;
 }
 
+async function getAdminEmails() {
+  const [rows] = await pool.query(
+    `SELECT email
+       FROM users
+      WHERE role = 'Administrador'
+        AND email <> ''
+      ORDER BY created_at DESC, name`
+  );
+
+  return rows.map(row => row.email);
+}
+
 async function createUser(user) {
   await pool.query(
     `INSERT INTO users (id, name, email, password, role)
@@ -307,6 +319,7 @@ module.exports = {
   getBootstrap,
   getAdminDashboard,
   getUsers,
+  getAdminEmails,
   createUser,
   updateUser,
   getSettings,
