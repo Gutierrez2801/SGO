@@ -1,6 +1,8 @@
-# Base de datos MySQL
+# Base de datos
 
-La app usa MySQL con estas variables:
+La app puede usar MySQL o Supabase/Postgres.
+
+## MySQL local
 
 ```env
 MYSQL_HOST=localhost
@@ -26,3 +28,37 @@ database/sgo_suite_full.sql
 ```
 
 Ese archivo contiene la estructura de las tablas y los registros actuales exportados desde MySQL local.
+
+## Supabase/Postgres
+
+1. Crea un proyecto en Supabase.
+2. Abre SQL Editor.
+3. Ejecuta el archivo:
+
+```text
+database/supabase_schema.sql
+```
+
+4. En Render usa estas variables:
+
+```env
+DATABASE_PROVIDER=postgres
+DATABASE_URL=postgresql://postgres.project-ref:password@aws-0-region.pooler.supabase.com:5432/postgres
+PGSSLMODE=require
+```
+
+Usa el Session Pooler de Supabase para Render si el servicio corre en una red IPv4.
+
+## Migrar datos actuales desde MySQL a Supabase
+
+Configura tu `.env` con la conexion MySQL de origen y agrega:
+
+```env
+SUPABASE_DB_URL=postgresql://postgres.project-ref:password@aws-0-region.pooler.supabase.com:5432/postgres
+```
+
+Luego ejecuta:
+
+```bash
+npm run db:migrate:supabase
+```

@@ -1,13 +1,97 @@
 const mysql = require("mysql2/promise");
-const { getMysqlConfig } = require("./config");
+const { Pool: PostgresPool } = require("pg");
+const { getDatabaseProvider, getMysqlConfig, getPostgresConfig } = require("./config");
 
-const pool = mysql.createPool(getMysqlConfig());
+const provider = getDatabaseProvider();
+const isPostgres = provider === "postgres";
+const pool = isPostgres
+  ? new PostgresPool(getPostgresConfig())
+  : mysql.createPool(getMysqlConfig());
+
+function convertParams(sql) {
+  if (!isPostgres) {
+    return sql;
+  }
+
+  let index = 0;
+  return sql.replace(/\?/g, () => `$${++index}`);
+}
+
+async function query(sql, params = [], executor = pool) {
+  if (isPostgres) {
+    const result = await executor.query(convertParams(sql), params);
+    return result.rows;
+  }
+
+  const [rows] = await executor.query(sql, params);
+  return rows;
+}
+
+async function transaction(callback) {
+  if (isPostgres) {
+    const client = await pool.connect();
+
+    try {
+      await client.query("BEGIN");
+      const result = await callback({
+        query: (sql, params = []) => query(sql, params, client)
+      });
+      await client.query("COMMIT");
+      return result;
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
+  const connection = await pool.getConnection();
+
+  try {
+    await connection.beginTransaction();
+    const result = await callback({
+      query: (sql, params = []) => query(sql, params, connection)
+    });
+    await connection.commit();
+    return result;
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
+}
+
+function normalizeDate(value) {
+  if (!value) {
+    return "";
+  }
+
+  if (value instanceof Date) {
+    return value.toISOString().slice(0, 10);
+  }
+
+  return String(value).slice(0, 10);
+}
+
+function normalizeDateTime(value) {
+  if (!value) {
+    return "";
+  }
+
+  if (value instanceof Date) {
+    return value.toISOString();
+  }
+
+  return String(value);
+}
 
 function toNovedad(row) {
   return {
     id: row.id,
     remision: row.remision,
-    fecha: row.fecha,
+    fecha: normalizeDate(row.fecha),
     cliente: row.cliente,
     tipo: row.tipo,
     descripcion: row.descripcion,
@@ -17,26 +101,54 @@ function toNovedad(row) {
     solucion: row.solucion || "",
     createdBy: row.created_by,
     createdByName: row.created_by_name,
-    createdAt: row.created_at,
-    updatedAt: row.updated_at
+    createdAt: normalizeDateTime(row.created_at),
+    updatedAt: normalizeDateTime(row.updated_at)
   };
 }
 
+function insertIgnore(table) {
+  if (isPostgres) {
+    return `INSERT INTO ${table} (name) VALUES (?) ON CONFLICT (name) DO NOTHING`;
+  }
+
+  return `INSERT IGNORE INTO ${table} (name) VALUES (?)`;
+}
+
+function insertSettingIfMissingSql() {
+  if (isPostgres) {
+    return `INSERT INTO app_settings (setting_key, setting_value)
+            VALUES (?, ?)
+            ON CONFLICT (setting_key) DO NOTHING`;
+  }
+
+  return "INSERT IGNORE INTO app_settings (setting_key, setting_value) VALUES (?, ?)";
+}
+
+function upsertSettingSql() {
+  if (isPostgres) {
+    return `INSERT INTO app_settings (setting_key, setting_value)
+            VALUES (?, ?)
+            ON CONFLICT (setting_key)
+            DO UPDATE SET setting_value = EXCLUDED.setting_value, updated_at = CURRENT_TIMESTAMP`;
+  }
+
+  return `INSERT INTO app_settings (setting_key, setting_value)
+          VALUES (?, ?)
+          ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)`;
+}
+
 async function getBootstrap(userId) {
-  const [userResult, clientsResult, responsablesResult] = await Promise.all([
-    pool.query("SELECT id, name FROM users WHERE id = ? LIMIT 1", [userId]),
-    pool.query("SELECT name FROM clients ORDER BY name"),
-    pool.query("SELECT name FROM responsables ORDER BY name")
+  const [users, clients, responsables] = await Promise.all([
+    query("SELECT id, name FROM users WHERE id = ? LIMIT 1", [userId]),
+    query("SELECT name FROM clients ORDER BY name"),
+    query("SELECT name FROM responsables ORDER BY name")
   ]);
-  const [users] = userResult;
-  const [clients] = clientsResult;
-  const [responsables] = responsablesResult;
   const currentUser = users[0];
 
   let novedades = [];
 
   if (currentUser) {
-    const [rows] = await pool.query(
+    const rows = await query(
       `SELECT n.id, n.remision, n.fecha, n.cliente, n.tipo, n.descripcion, n.prioridad,
               n.responsable, n.estado, n.solucion, n.created_by, u.name AS created_by_name,
               n.created_at, n.updated_at
@@ -58,7 +170,7 @@ async function getBootstrap(userId) {
 }
 
 async function findUserByCredentials(email, password) {
-  const [rows] = await pool.query(
+  const rows = await query(
     `SELECT id, name, email, role
        FROM users
       WHERE email = ? AND password = ?
@@ -70,10 +182,10 @@ async function findUserByCredentials(email, password) {
 }
 
 async function getAdminDashboard() {
-  const [clientsResult, responsablesResult, novedadesResult] = await Promise.all([
-    pool.query("SELECT name FROM clients ORDER BY name"),
-    pool.query("SELECT name FROM responsables ORDER BY name"),
-    pool.query(
+  const [clients, responsables, novedades] = await Promise.all([
+    query("SELECT name FROM clients ORDER BY name"),
+    query("SELECT name FROM responsables ORDER BY name"),
+    query(
       `SELECT n.id, n.remision, n.fecha, n.cliente, n.tipo, n.descripcion, n.prioridad,
               n.responsable, n.estado, n.solucion, n.created_by, u.name AS created_by_name,
               n.created_at, n.updated_at
@@ -83,10 +195,6 @@ async function getAdminDashboard() {
     )
   ]);
 
-  const [clients] = clientsResult;
-  const [responsables] = responsablesResult;
-  const [novedades] = novedadesResult;
-
   return {
     clients: clients.map(client => client.name),
     responsables: responsables.map(responsable => responsable.name),
@@ -95,17 +203,15 @@ async function getAdminDashboard() {
 }
 
 async function getUsers() {
-  const [rows] = await pool.query(
+  return query(
     `SELECT id, name, email, password, role, created_at
        FROM users
       ORDER BY created_at DESC, name`
   );
-
-  return rows;
 }
 
 async function getAdminEmails() {
-  const [rows] = await pool.query(
+  const rows = await query(
     `SELECT email
        FROM users
       WHERE role = 'Administrador'
@@ -117,7 +223,7 @@ async function getAdminEmails() {
 }
 
 async function createUser(user) {
-  await pool.query(
+  await query(
     `INSERT INTO users (id, name, email, password, role)
      VALUES (?, ?, ?, ?, ?)`,
     [user.id, user.name, user.email, user.password, user.role]
@@ -127,7 +233,7 @@ async function createUser(user) {
 }
 
 async function updateUser(id, user) {
-  await pool.query(
+  await query(
     `UPDATE users
         SET name = ?,
             email = ?,
@@ -150,13 +256,10 @@ async function getSettings() {
   };
 
   await Promise.all(Object.entries(defaults).map(([key, value]) => {
-    return pool.query(
-      "INSERT IGNORE INTO app_settings (setting_key, setting_value) VALUES (?, ?)",
-      [key, value]
-    );
+    return query(insertSettingIfMissingSql(), [key, value]);
   }));
 
-  const [rows] = await pool.query("SELECT setting_key, setting_value FROM app_settings ORDER BY setting_key");
+  const rows = await query("SELECT setting_key, setting_value FROM app_settings ORDER BY setting_key");
 
   return rows.reduce((settings, row) => {
     settings[row.setting_key] = row.setting_value;
@@ -169,12 +272,7 @@ async function updateSettings(settings) {
 
   for (const key of allowed) {
     if (Object.prototype.hasOwnProperty.call(settings, key)) {
-      await pool.query(
-        `INSERT INTO app_settings (setting_key, setting_value)
-         VALUES (?, ?)
-         ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)`,
-        [key, String(settings[key] || "")]
-      );
+      await query(upsertSettingSql(), [key, String(settings[key] || "")]);
     }
   }
 
@@ -182,12 +280,9 @@ async function updateSettings(settings) {
 }
 
 async function createNovedad(novedad) {
-  const connection = await pool.getConnection();
-
-  try {
-    await connection.beginTransaction();
-    await connection.query("INSERT IGNORE INTO clients (name) VALUES (?)", [novedad.cliente]);
-    await connection.query("INSERT IGNORE INTO responsables (name) VALUES (?)", [novedad.responsable]);
+  await transaction(async connection => {
+    await connection.query(insertIgnore("clients"), [novedad.cliente]);
+    await connection.query(insertIgnore("responsables"), [novedad.responsable]);
     await connection.query(
       `INSERT INTO novedades
         (id, remision, fecha, cliente, tipo, descripcion, prioridad, responsable, estado, created_by, created_at)
@@ -215,47 +310,41 @@ async function createNovedad(novedad) {
         new Date()
       ]
     );
-    await connection.commit();
+  });
 
-    const [clients] = await pool.query("SELECT name FROM clients ORDER BY name");
-    const [responsables] = await pool.query("SELECT name FROM responsables ORDER BY name");
-    const [[creator]] = await pool.query("SELECT name FROM users WHERE id = ? LIMIT 1", [novedad.createdBy]);
+  const [clients, responsables, creatorRows] = await Promise.all([
+    query("SELECT name FROM clients ORDER BY name"),
+    query("SELECT name FROM responsables ORDER BY name"),
+    query("SELECT name FROM users WHERE id = ? LIMIT 1", [novedad.createdBy])
+  ]);
+  const creator = creatorRows[0];
 
-    return {
-      novedad: {
-        id: novedad.id,
-        remision: novedad.remision,
-        fecha: novedad.fecha,
-        cliente: novedad.cliente,
-        tipo: novedad.tipo,
-        descripcion: novedad.descripcion,
-        prioridad: novedad.prioridad,
-        responsable: novedad.responsable,
-        estado: novedad.estado,
-        solucion: "",
-        createdBy: novedad.createdBy,
-        createdByName: creator ? creator.name : "",
-        createdAt: new Date().toISOString()
-      },
-      clients: clients.map(client => client.name),
-      responsables: responsables.map(responsable => responsable.name),
-      activities: []
-    };
-  } catch (error) {
-    await connection.rollback();
-    throw error;
-  } finally {
-    connection.release();
-  }
+  return {
+    novedad: {
+      id: novedad.id,
+      remision: novedad.remision,
+      fecha: novedad.fecha,
+      cliente: novedad.cliente,
+      tipo: novedad.tipo,
+      descripcion: novedad.descripcion,
+      prioridad: novedad.prioridad,
+      responsable: novedad.responsable,
+      estado: novedad.estado,
+      solucion: "",
+      createdBy: novedad.createdBy,
+      createdByName: creator ? creator.name : "",
+      createdAt: new Date().toISOString()
+    },
+    clients: clients.map(client => client.name),
+    responsables: responsables.map(responsable => responsable.name),
+    activities: []
+  };
 }
 
 async function updateNovedad(id, payload) {
-  const connection = await pool.getConnection();
-
-  try {
-    await connection.beginTransaction();
-    await connection.query("INSERT IGNORE INTO clients (name) VALUES (?)", [payload.cliente]);
-    await connection.query("INSERT IGNORE INTO responsables (name) VALUES (?)", [payload.responsable]);
+  const rows = await transaction(async connection => {
+    await connection.query(insertIgnore("clients"), [payload.cliente]);
+    await connection.query(insertIgnore("responsables"), [payload.responsable]);
     await connection.query(
       `UPDATE novedades
           SET remision = ?,
@@ -282,7 +371,7 @@ async function updateNovedad(id, payload) {
       ]
     );
 
-    const [rows] = await connection.query(
+    return connection.query(
       `SELECT n.id, n.remision, n.fecha, n.cliente, n.tipo, n.descripcion, n.prioridad,
               n.responsable, n.estado, n.solucion, n.created_by, u.name AS created_by_name,
               n.created_at, n.updated_at
@@ -292,27 +381,22 @@ async function updateNovedad(id, payload) {
         LIMIT 1`,
       [id]
     );
+  });
 
-    if (!rows[0]) {
-      throw new Error("Novedad no encontrada.");
-    }
-
-    await connection.commit();
-
-    const [clients] = await pool.query("SELECT name FROM clients ORDER BY name");
-    const [responsables] = await pool.query("SELECT name FROM responsables ORDER BY name");
-
-    return {
-      novedad: toNovedad(rows[0]),
-      clients: clients.map(client => client.name),
-      responsables: responsables.map(responsable => responsable.name)
-    };
-  } catch (error) {
-    await connection.rollback();
-    throw error;
-  } finally {
-    connection.release();
+  if (!rows[0]) {
+    throw new Error("Novedad no encontrada.");
   }
+
+  const [clients, responsables] = await Promise.all([
+    query("SELECT name FROM clients ORDER BY name"),
+    query("SELECT name FROM responsables ORDER BY name")
+  ]);
+
+  return {
+    novedad: toNovedad(rows[0]),
+    clients: clients.map(client => client.name),
+    responsables: responsables.map(responsable => responsable.name)
+  };
 }
 
 module.exports = {

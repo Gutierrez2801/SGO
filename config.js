@@ -31,25 +31,43 @@ function loadEnvFile() {
   }
 }
 
-function parseMysqlUrl(mysqlUrl) {
-  if (!mysqlUrl) {
+function parseDatabaseUrl(databaseUrl, defaultPort) {
+  if (!databaseUrl) {
     return {};
   }
 
-  const url = new URL(mysqlUrl);
+  const url = new URL(databaseUrl);
 
   return {
     host: url.hostname,
-    port: Number(url.port || 3306),
+    port: Number(url.port || defaultPort),
     user: decodeURIComponent(url.username),
     password: decodeURIComponent(url.password),
     database: url.pathname.replace(/^\//, "")
   };
 }
 
+function isPostgresUrl(databaseUrl) {
+  return /^postgres(ql)?:\/\//i.test(String(databaseUrl || ""));
+}
+
+function getDatabaseProvider() {
+  loadEnvFile();
+
+  if (process.env.DATABASE_PROVIDER) {
+    return process.env.DATABASE_PROVIDER.toLowerCase();
+  }
+
+  if (isPostgresUrl(process.env.DATABASE_URL || process.env.POSTGRES_URL)) {
+    return "postgres";
+  }
+
+  return "mysql";
+}
+
 function getMysqlConfig(options = {}) {
   loadEnvFile();
-  const urlConfig = parseMysqlUrl(process.env.MYSQL_URL || process.env.DATABASE_URL);
+  const urlConfig = parseDatabaseUrl(process.env.MYSQL_URL || "", 3306);
 
   return {
     host: process.env.MYSQL_HOST || process.env.MYSQLHOST || urlConfig.host || "localhost",
@@ -66,7 +84,32 @@ function getMysqlConfig(options = {}) {
   };
 }
 
+function getPostgresConfig() {
+  loadEnvFile();
+  const connectionString = process.env.DATABASE_URL || process.env.POSTGRES_URL;
+  const urlConfig = parseDatabaseUrl(connectionString || "", 5432);
+  const sslEnabled = String(process.env.PGSSLMODE || process.env.POSTGRES_SSL || "require").toLowerCase() !== "disable";
+
+  if (connectionString) {
+    return {
+      connectionString,
+      ssl: sslEnabled ? { rejectUnauthorized: false } : false
+    };
+  }
+
+  return {
+    host: process.env.POSTGRES_HOST || urlConfig.host || "localhost",
+    port: Number(process.env.POSTGRES_PORT || urlConfig.port || 5432),
+    user: process.env.POSTGRES_USER || urlConfig.user || "postgres",
+    password: process.env.POSTGRES_PASSWORD || urlConfig.password || "",
+    database: process.env.POSTGRES_DATABASE || urlConfig.database || "postgres",
+    ssl: sslEnabled ? { rejectUnauthorized: false } : false
+  };
+}
+
 module.exports = {
+  getDatabaseProvider,
   getMysqlConfig,
+  getPostgresConfig,
   loadEnvFile
 };
