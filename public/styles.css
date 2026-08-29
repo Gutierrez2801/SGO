@@ -1647,6 +1647,27 @@ td:first-child {
   font-weight: 700;
 }
 
+.user-row-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.admin-delete-button {
+  min-height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 4px;
+  color: #fff;
+  background: #d9271f;
+  font-weight: 700;
+}
+
+.admin-delete-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
 .admin-empty {
   color: var(--muted);
   text-align: center !important;
@@ -1928,5 +1949,10 @@ td:first-child {
   .admin-download-button.light,
   .primary-button {
     width: 100%;
+  }
+
+  .user-row-actions {
+    align-items: stretch;
+    flex-direction: column;
   }
 }

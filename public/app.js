@@ -694,7 +694,12 @@ function renderUsers() {
       <td>${user.email}</td>
       <td>${user.password}</td>
       <td>${getRoleLabel(user.role)}</td>
-      <td><button class="admin-edit-button user-edit-button" type="button" data-id="${user.id}">Editar</button></td>
+      <td>
+        <div class="user-row-actions">
+          <button class="admin-edit-button user-edit-button" type="button" data-id="${user.id}">Editar</button>
+          <button class="admin-delete-button user-delete-button" type="button" data-id="${user.id}" ${user.id === state.user.id ? "disabled" : ""}>Eliminar</button>
+        </div>
+      </td>
     </tr>
   `).join("");
 }
@@ -801,6 +806,35 @@ solutionsTable.addEventListener("click", event => {
 });
 
 usersTable.addEventListener("click", event => {
+  const deleteButton = event.target.closest(".user-delete-button");
+
+  if (deleteButton) {
+    const user = state.adminUsers.find(item => item.id === deleteButton.dataset.id);
+
+    if (!user) {
+      return;
+    }
+
+    if (!window.confirm(`Estas seguro de eliminar el usuario ${user.name}?`)) {
+      return;
+    }
+
+    userFormMessage.textContent = "Eliminando usuario...";
+    requestJson(`/api/admin/users/${encodeURIComponent(user.id)}`, {
+      method: "DELETE"
+    })
+      .then(result => {
+        state.adminUsers = result.users;
+        adminUserForm.reset();
+        renderUsers();
+        userFormMessage.textContent = result.message || "Usuario eliminado correctamente.";
+      })
+      .catch(error => {
+        userFormMessage.textContent = error.message;
+      });
+    return;
+  }
+
   const button = event.target.closest(".user-edit-button");
 
   if (!button) {

@@ -246,6 +246,32 @@ async function updateUser(id, user) {
   return getUsers();
 }
 
+async function deleteUser(id) {
+  const users = await query("SELECT id, name, role FROM users WHERE id = ? LIMIT 1", [id]);
+  const user = users[0];
+
+  if (!user) {
+    throw new Error("Usuario no encontrado.");
+  }
+
+  const references = await query("SELECT COUNT(*) AS total FROM novedades WHERE created_by = ?", [id]);
+
+  if (Number(references[0].total) > 0) {
+    throw new Error("No se puede eliminar este usuario porque tiene novedades creadas. El historial debe conservar quien registro cada novedad.");
+  }
+
+  if (user.role === "Administrador") {
+    const admins = await query("SELECT COUNT(*) AS total FROM users WHERE role = 'Administrador' AND id <> ?", [id]);
+
+    if (Number(admins[0].total) === 0) {
+      throw new Error("No se puede eliminar el ultimo usuario administrador.");
+    }
+  }
+
+  await query("DELETE FROM users WHERE id = ?", [id]);
+  return getUsers();
+}
+
 async function getSettings() {
   const defaults = {
     system_name: "SGO",
@@ -406,6 +432,7 @@ module.exports = {
   getAdminEmails,
   createUser,
   updateUser,
+  deleteUser,
   getSettings,
   updateSettings,
   findUserByCredentials,

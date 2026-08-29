@@ -168,6 +168,12 @@ async function handleApi(req, res) {
     return;
   }
 
+  if (req.method === "DELETE" && userUpdateMatch) {
+    const users = await database.deleteUser(decodeURIComponent(userUpdateMatch[1]));
+    sendJson(res, 200, { users, message: "Usuario eliminado correctamente." });
+    return;
+  }
+
   if (req.method === "GET" && url.pathname === "/api/admin/settings") {
     sendJson(res, 200, { settings: await database.getSettings() });
     return;
