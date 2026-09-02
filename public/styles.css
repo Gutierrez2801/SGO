@@ -1653,6 +1653,12 @@ td:first-child {
   align-items: center;
 }
 
+.novedad-row-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
 .admin-delete-button {
   min-height: 34px;
   padding: 0 14px;
@@ -1952,6 +1958,11 @@ td:first-child {
   }
 
   .user-row-actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .novedad-row-actions {
     align-items: stretch;
     flex-direction: column;
   }

@@ -247,6 +247,12 @@ async function handleApi(req, res) {
     return;
   }
 
+  if (req.method === "DELETE" && updateMatch) {
+    const result = await database.deleteNovedad(decodeURIComponent(updateMatch[1]));
+    sendJson(res, 200, { ...result, message: "Novedad eliminada correctamente." });
+    return;
+  }
+
   sendJson(res, 404, { message: "Ruta no encontrada." });
 }
 

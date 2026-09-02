@@ -69,6 +69,14 @@ const TYPE_COLORS = {
   Pedidos: "#ffa100"
 };
 
+function clearLoginFields() {
+  loginForm.email.value = "";
+  loginForm.password.value = "";
+}
+
+clearLoginFields();
+setTimeout(clearLoginFields, 100);
+
 function setSaveStatus(message) {
   if (saveStatus) {
     saveStatus.textContent = message;
@@ -644,7 +652,12 @@ function renderAdminTable() {
       <td><span class="admin-badge ${normalizeStatus(item.estado)}">${item.estado}</span></td>
       <td class="admin-long-text">${item.descripcion}</td>
       <td class="admin-long-text">${item.solucion || "Sin solucion"}</td>
-      <td><button class="admin-edit-button" type="button" data-id="${item.id}">Editar</button></td>
+      <td>
+        <div class="novedad-row-actions">
+          <button class="admin-edit-button" type="button" data-id="${item.id}">Editar</button>
+          <button class="admin-delete-button novedad-delete-button" type="button" data-id="${item.id}">Eliminar</button>
+        </div>
+      </td>
     </tr>
   `).join("");
 }
@@ -790,6 +803,38 @@ downloadNovedadesButton.addEventListener("click", downloadNovedadesExcel);
 downloadSummaryButton.addEventListener("click", downloadWeeklySummaryChart);
 
 adminNovedadesTable.addEventListener("click", event => {
+  const deleteButton = event.target.closest(".novedad-delete-button");
+
+  if (deleteButton) {
+    const novedad = state.adminNovedades.find(item => item.id === deleteButton.dataset.id);
+
+    if (!novedad) {
+      return;
+    }
+
+    if (!window.confirm(`Estas seguro de eliminar la novedad del pedido ${novedad.remision}?`)) {
+      return;
+    }
+
+    deleteButton.disabled = true;
+    deleteButton.textContent = "Eliminando...";
+    requestJson(`/api/novedades/${encodeURIComponent(novedad.id)}`, {
+      method: "DELETE"
+    })
+      .then(result => {
+        state.clients = result.clients;
+        state.responsables = result.responsables;
+        state.adminNovedades = result.novedades;
+        renderAdminSuite();
+      })
+      .catch(error => {
+        deleteButton.disabled = false;
+        deleteButton.textContent = "Eliminar";
+        window.alert(error.message);
+      });
+    return;
+  }
+
   const button = event.target.closest(".admin-edit-button");
 
   if (button) {

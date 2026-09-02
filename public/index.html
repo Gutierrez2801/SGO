@@ -14,14 +14,14 @@
             <strong>SGO</strong>
             <span>Suite de Gestion Operativa</span>
           </div>
-          <form class="login-form" id="loginForm">
+          <form class="login-form" id="loginForm" autocomplete="off">
             <label class="input-icon">
               <span aria-hidden="true">@</span>
-              <input id="email" name="email" type="email" value="daniel.gutierrez@sgo.local" placeholder="Usuario o Correo" autocomplete="username" required>
+              <input id="email" name="email" type="email" placeholder="Usuario o Correo" autocomplete="off" required>
             </label>
             <label class="input-icon">
               <span aria-hidden="true">*</span>
-              <input id="password" name="password" type="password" value="123456" placeholder="Contrasena" autocomplete="current-password" required>
+              <input id="password" name="password" type="password" placeholder="Contrasena" autocomplete="new-password" required>
             </label>
             <button type="submit">Iniciar Sesion</button>
             <p class="login-error" id="loginError" role="alert"></p>
@@ -409,6 +409,6 @@
       </section>
     </div>
 
-    <script src="/app.js?v=20260829-user-delete"></script>
+    <script src="/app.js?v=20260901-delete-novedad"></script>
   </body>
 </html>

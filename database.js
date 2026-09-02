@@ -425,6 +425,17 @@ async function updateNovedad(id, payload) {
   };
 }
 
+async function deleteNovedad(id) {
+  const rows = await query("SELECT id FROM novedades WHERE id = ? LIMIT 1", [id]);
+
+  if (!rows[0]) {
+    throw new Error("Novedad no encontrada.");
+  }
+
+  await query("DELETE FROM novedades WHERE id = ?", [id]);
+  return getAdminDashboard();
+}
+
 module.exports = {
   getBootstrap,
   getAdminDashboard,
@@ -437,5 +448,6 @@ module.exports = {
   updateSettings,
   findUserByCredentials,
   createNovedad,
-  updateNovedad
+  updateNovedad,
+  deleteNovedad
 };
